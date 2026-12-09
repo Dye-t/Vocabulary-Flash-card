@@ -16,6 +16,7 @@ import { useSettings } from '../../hooks/useSettings'
 import { modKeyLabel } from '../../hooks/useHotkeys'
 import { completeWord, GeminiError, type GeminiErrorKind } from '../../lib/gemini'
 import { saveSettings } from '../../lib/settings'
+import { requestPersist } from '../../lib/storage'
 import type { Card, CardContent, Collocation, Synonym } from '../../types'
 import { CardView } from '../CardView/CardView'
 import { useToast } from '../Toast/context'
@@ -277,6 +278,8 @@ export function CardDialog({ target, onClose, onSwitch }: Props) {
         toast(`「${c.word}」を更新しました`)
       } else {
         await addCard(c)
+        // データを消されにくくするよう、ブラウザに保存の永続化を求める（許可済みなら何もしない）
+        void requestPersist()
         if (c.source !== settings.lastSource) saveSettings({ lastSource: c.source })
         toast(`「${c.word}」を追加しました`)
       }

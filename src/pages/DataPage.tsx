@@ -1,11 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useToast } from '../components/Toast/context'
 import { addCard, findDuplicates } from '../db/cards'
 import { db } from '../db/db'
 import { createBackup, importBackup, parseBackup } from '../lib/io/backup'
 import { cardsToCsv, parseCsv } from '../lib/io/csv'
 import { dateStamp, downloadText } from '../lib/io/download'
+import { getPersistState, getUsage, requestPersist, type PersistState } from '../lib/storage'
 import styles from './Page.module.css'
 
 type Message = { kind: 'info' | 'error'; text: string } | null
@@ -18,6 +19,20 @@ export function DataPage() {
   const [busy, setBusy] = useState(false)
   const jsonInput = useRef<HTMLInputElement>(null)
   const csvInput = useRef<HTMLInputElement>(null)
+  const [persist, setPersist] = useState<PersistState | null>(null)
+  const [usage, setUsage] = useState<number | null>(null)
+
+  useEffect(() => {
+    void getPersistState().then(setPersist)
+    void getUsage().then(setUsage)
+  }, [])
+
+  const askPersist = async () => {
+    const r = await requestPersist()
+    setPersist(r)
+    if (r === 'persisted') toast('データを消されにくくする設定が有効になりました')
+    else if (r === 'not-persisted') toast('ブラウザに許可されませんでした。下の説明を参考にしてください', 'error')
+  }
 
   const exportJson = async () => {
     const backup = await createBackup(db)
@@ -109,6 +124,36 @@ export function DataPage() {
         )}
       </p>
 
+      <section className={`panel ${styles.section}`}>
+        <h2>データの保存状態</h2>
+        {persist === 'persisted' && (
+          <p className={styles.persistOk}>
+            ✓ 保存の永続化が有効です。空き容量が少なくなっても、ブラウザがこのアプリのデータを自動で消すことはありません。
+          </p>
+        )}
+        {persist === 'not-persisted' && (
+          <>
+            <p>
+              保存の永続化はまだ有効ではありません。空き容量が少なくなったときなどに、ブラウザがデータを消すことがあります。
+            </p>
+            <div className="row">
+              <button type="button" className="btn btn-primary" onClick={() => void askPersist()}>
+                データを消されにくくする
+              </button>
+            </div>
+            <p className="muted small">
+              Chrome・Edge は、ブックマークやインストール（ホーム画面への追加）をしたり、よく使ったりすると許可されやすくなります。
+              iPhone では「共有 → ホーム画面に追加」から使うと、しばらく開かなくてもデータが消されなくなります。
+            </p>
+          </>
+        )}
+        {persist === 'unsupported' && (
+          <p className="muted">このブラウザは保存の永続化に対応していません。定期的にJSONでバックアップしてください。</p>
+        )}
+        {usage !== null && <p className="muted small">このアプリの使用容量: 約 {formatBytes(usage)}</p>}
+        <p className="muted small">どの設定でも、ブラウザの「閲覧データを削除」を実行するとデータは消えます。大事なデータはJSONでもバックアップしてください。</p>
+      </section>
+
       {message && (
         <div className={`alert ${message.kind === 'error' ? 'alert-error' : 'alert-info'} ${styles.message}`} role="status">
           {message.text}
@@ -175,4 +220,10 @@ export function DataPage() {
       </section>
     </div>
   )
+}
+
+function formatBytes(n: number): string {
+  if (n < 1024) return `${n} B`
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`
+  return `${(n / 1024 / 1024).toFixed(1)} MB`
 }
