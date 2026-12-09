@@ -59,17 +59,39 @@ describe('JSON バックアップ', () => {
     const backup = await createBackup(db)
 
     // バックアップの方が古い → スキップ
-    await db.cards.update(c.id, { note: 'ローカルで編集', updatedAt: 5000 })
+    await db.cards.update(c.id, { note: 'ローカルで編集', updatedAt: Date.now() + 10_000 })
     const r1 = await importBackup(db, backup, 'merge')
     expect(r1).toMatchObject({ added: 0, updated: 0, skipped: 1, logsAdded: 0 })
     expect((await db.cards.get(c.id))!.note).toBe('ローカルで編集')
 
     // バックアップの方が新しい → 上書き
-    backup.cards[0] = { ...backup.cards[0], note: 'バックアップ側', updatedAt: 9000 }
+    backup.cards[0] = { ...backup.cards[0], note: 'バックアップ側', updatedAt: Date.now() + 20_000 }
     const r2 = await importBackup(db, backup, 'merge')
     expect(r2).toMatchObject({ updated: 1 })
     expect((await db.cards.get(c.id))!.note).toBe('バックアップ側')
     expect(await db.reviewLogs.count()).toBe(1)
+  })
+
+  it('片方の端末で復習した進み具合は、統合で別の端末に反映される', async () => {
+    // 端末A（ノートPC）で登録して、端末Bにも同じデータを入れておく
+    const laptop = new FlashcardDB(`io-laptop-${n}`)
+    await laptop.open()
+    const c = await addCard(full, { database: laptop, now: 1000 })
+    const phone = new FlashcardDB(`io-phone-${n}`)
+    await phone.open()
+    await importBackup(phone, await createBackup(laptop), 'replace')
+
+    // 端末Aで復習（カードの内容は編集しない）
+    const next = reviewSrs(c.srs.enJa, Rating.Good, 2000)
+    await recordReview(c, 'enJa', { rating: Rating.Good, reviewedAt: 2000, prevState: State.New }, next, laptop)
+
+    // 端末Bに統合すると、復習後の SRS 状態が反映される
+    await importBackup(phone, await createBackup(laptop), 'merge')
+    expect((await phone.cards.get(c.id))!.srs.enJa).toEqual(next)
+    expect(await phone.reviewLogs.count()).toBe(1)
+
+    await laptop.delete()
+    await phone.delete()
   })
 
   it('別アプリの JSON や壊れたファイルは拒否する', () => {

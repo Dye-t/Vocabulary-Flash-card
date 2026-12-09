@@ -153,7 +153,9 @@ export async function recordReview(
   database: FlashcardDB = defaultDb,
 ): Promise<number> {
   return database.transaction('rw', database.cards, database.reviewLogs, async () => {
-    await database.cards.update(card.id, srsPatch(direction, nextSrs))
+    // updatedAt も更新する。JSON の統合は updatedAt で新旧を判定するため、
+    // 復習の進み具合を別の端末に引き継げるようにする
+    await database.cards.update(card.id, { ...srsPatch(direction, nextSrs), updatedAt: Date.now() })
     return (await database.reviewLogs.add({ ...log, cardId: card.id, direction })) as number
   })
 }
@@ -167,7 +169,7 @@ export async function undoReview(
   database: FlashcardDB = defaultDb,
 ): Promise<void> {
   await database.transaction('rw', database.cards, database.reviewLogs, async () => {
-    await database.cards.update(cardId, srsPatch(direction, prevSrs))
+    await database.cards.update(cardId, { ...srsPatch(direction, prevSrs), updatedAt: Date.now() })
     await database.reviewLogs.delete(logId)
   })
 }
