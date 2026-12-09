@@ -1,0 +1,43 @@
+.container {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 1000;
+  pointer-events: none;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+}
+
+.toast {
+  background: var(--text);
+  color: var(--bg);
+  padding: 0.6em 1.1em;
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  font-size: 0.9rem;
+  animation: pop 0.18s ease-out;
+}
+
+.error {
+  background: var(--danger);
+  color: #fff;
+}
+
+/* スマホでは画面下の評価ボタンと重ならないよう上に出す */
+@media (max-width: 720px) {
+  .container {
+    bottom: auto;
+    top: calc(var(--header-h) + 12px + env(safe-area-inset-top));
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}

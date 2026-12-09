@@ -1,0 +1,172 @@
+.dialog {
+  width: min(1180px, calc(100vw - 32px));
+  max-width: none;
+  height: min(860px, calc(100dvh - 32px));
+  max-height: none;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 20px 60px rgb(0 0 0 / 30%);
+  overflow: hidden;
+}
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.dialog::backdrop {
+  background: rgb(10 12 20 / 55%);
+  backdrop-filter: blur(2px);
+}
+
+.loading {
+  padding: 3rem;
+  text-align: center;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.7rem 0.8rem 0.7rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+}
+.header h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.editor {
+  overflow-y: auto;
+  padding: 1.1rem 1.25rem;
+  border-right: 1px solid var(--border);
+}
+
+.preview {
+  overflow-y: auto;
+  padding: 1.1rem 1.5rem;
+  background: var(--bg);
+}
+
+.previewLabel {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: 0.05em;
+  margin-bottom: 0.8rem;
+}
+
+.wordRow {
+  display: flex;
+  gap: 0.5rem;
+}
+.wordInput {
+  font-size: 1.15rem !important;
+  font-weight: 600;
+}
+
+.notice {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 0.9rem;
+}
+.notice:has(> span:first-child) {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.twoCols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.pairs {
+  border: none;
+  padding: 0;
+  margin: 0 0 0.9rem;
+  min-width: 0;
+}
+.pairs legend {
+  padding: 0;
+  margin-bottom: 0.3em;
+}
+.pairRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto;
+  gap: 0.4rem;
+  margin-bottom: 0.4rem;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.chip {
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.78rem;
+}
+.chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.75rem 1.25rem;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+.footerError {
+  flex-basis: 100%;
+}
+
+/* ---- スマホ・狭い画面: 1カラム（プレビューは入力欄の下） ---- */
+@media (max-width: 860px) {
+  .dialog {
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+    border: none;
+  }
+  .body {
+    display: block;
+    overflow-y: auto;
+  }
+  .editor,
+  .preview {
+    overflow: visible;
+    border-right: none;
+  }
+  .preview {
+    border-top: 1px solid var(--border);
+  }
+  .pairRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .pairRow > input:nth-child(2) {
+    grid-row: 2;
+  }
+  .pairRow {
+    padding-bottom: 0.4rem;
+    border-bottom: 1px dashed var(--border);
+  }
+  .footer {
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  }
+}
